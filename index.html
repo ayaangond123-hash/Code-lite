@@ -1,0 +1,327 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CodeLite - Lightweight Coding Practice</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.2/codemirror.min.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.2/theme/dracula.min.css">
+    <style>
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            margin: 0;
+            padding: 0;
+            background-color: #282a36;
+            color: #f8f8f2;
+            display: flex;
+            flex-direction: column;
+            height: 100vh;
+        }
+        header {
+            background-color: #44475a;
+            padding: 1rem;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        .logo {
+            font-weight: bold;
+            font-size: 1.2rem;
+        }
+        .controls {
+            display: flex;
+            gap: 0.5rem;
+        }
+        button {
+            background-color: #50fa7b;
+            color: #282a36;
+            border: none;
+            padding: 0.5rem 1rem;
+            border-radius: 4px;
+            cursor: pointer;
+            font-weight: bold;
+        }
+        button:hover {
+            background-color: #4ce16b;
+        }
+        button:disabled {
+            background-color: #6272a4;
+            cursor: not-allowed;
+        }
+        #editor {
+            flex-grow: 1;
+            border: 1px solid #44475a;
+        }
+        #output {
+            height: 200px;
+            border-top: 1px solid #44475a;
+            padding: 1rem;
+            overflow-y: auto;
+            background-color: #1e1f29;
+            font-family: monospace;
+        }
+        .language-selector {
+            background-color: #6272a4;
+            color: white;
+            padding: 0.5rem;
+            border-radius: 4px;
+        }
+        .challenge-panel {
+            width: 300px;
+            background-color: #282a36;
+            border-left: 1px solid #44475a;
+            padding: 1rem;
+            overflow-y: auto;
+        }
+        .challenge {
+            margin-bottom: 1.5rem;
+            padding-bottom: 1rem;
+            border-bottom: 1px solid #44475a;
+        }
+        .challenge h3 {
+            margin-top: 0;
+            color: #50fa7b;
+        }
+        .challenge p {
+            margin-bottom: 0.5rem;
+        }
+        .difficulty {
+            display: inline-block;
+            padding: 0.2rem 0.5rem;
+            border-radius: 3px;
+            font-size: 0.8rem;
+            margin-left: 0.5rem;
+        }
+        .easy { background-color: #50fa7b; color: #282a36; }
+        .medium { background-color: #ffb86c; color: #282a36; }
+        .hard { background-color: #ff5555; color: #f8f8f2; }
+        .hidden {
+            display: none;
+        }
+    </style>
+</head>
+<body>
+    <header>
+        <div class="logo">CodeLite</div>
+        <div class="controls">
+            <select id="language-selector" class="language-selector">
+                <option value="javascript">JavaScript</option>
+                <option value="python">Python</option>
+                <option value="java">Java</option>
+                <option value="cpp">C++</option>
+                <option value="c">C</option>
+            </select>
+            <button id="run-btn">Run</button>
+            <button id="reset-btn">Reset</button>
+        </div>
+    </header>
+
+    <div style="display: flex; flex-grow: 1;">
+        <div style="flex-grow: 1; display: flex; flex-direction: column;">
+            <div id="editor"></div>
+            <div id="output"></div>
+        </div>
+
+        <div class="challenge-panel">
+            <h2>Challenges</h2>
+            <div class="challenge" data-difficulty="easy" data-language="javascript">
+                <h3>Hello World</h3>
+                <p>Print "Hello, World!" to the console.</p>
+                <span class="difficulty easy">Easy</span>
+            </div>
+            <div class="challenge" data-difficulty="easy" data-language="python">
+                <h3>Sum Two Numbers</h3>
+                <p>Write a function that takes two numbers and returns their sum.</p>
+                <span class="difficulty easy">Easy</span>
+            </div>
+            <div class="challenge" data-difficulty="medium" data-language="javascript">
+                <h3>FizzBuzz</h3>
+                <p>Print numbers from 1 to 100. For multiples of 3, print "Fizz" instead of the number, for multiples of 5 print "Buzz". For numbers which are multiples of both 3 and 5 print "FizzBuzz".</p>
+                <span class="difficulty medium">Medium</span>
+            </div>
+            <div class="challenge" data-difficulty="hard" data-language="python">
+                <h3>Binary Search</h3>
+                <p>Implement a binary search algorithm to find an element in a sorted array.</p>
+                <span class="difficulty hard">Hard</span>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.2/codemirror.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.2/mode/javascript/javascript.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.2/mode/python/python.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.2/mode/clike/clike.min.js"></script>
+    <script>
+        // Initialize CodeMirror editor
+        const editor = CodeMirror(document.getElementById('editor'), {
+            value: '',
+            mode: 'javascript',
+            theme: 'dracula',
+            lineNumbers: true,
+            autoCloseBrackets: true,
+            matchBrackets: true,
+            indentUnit: 4,
+            tabSize: 4,
+            lineWrapping: true
+        });
+
+        // Default code for each language
+        const defaultCode = {
+            javascript: `// Write your JavaScript code here
+function greet(name) {
+    console.log("Hello, " + name + "!");
+}
+
+greet("World");`,
+            python: `# Write your Python code here
+def greet(name):
+    print(f"Hello, {name}!")
+
+greet("World")`,
+            java: `// Write your Java code here
+public class Main {
+    public static void main(String[] args) {
+        System.out.println("Hello, World!");
+    }
+}`,
+            cpp: `// Write your C++ code here
+#include <iostream>
+using namespace std;
+
+int main() {
+    cout << "Hello, World!" << endl;
+    return 0;
+}`,
+            c: `// Write your C code here
+#include <stdio.h>
+
+int main() {
+    printf("Hello, World!\\n");
+    return 0;
+}`
+        };
+
+        // Set default code based on selected language
+        editor.setValue(defaultCode.javascript);
+        document.getElementById('language-selector').addEventListener('change', function() {
+            const lang = this.value;
+            editor.setValue(defaultCode[lang] || '');
+            editor.setOption('mode', getModeForLanguage(lang));
+        });
+
+        // Map language selector values to CodeMirror modes
+        function getModeForLanguage(lang) {
+            const modes = {
+                javascript: 'javascript',
+                python: 'python',
+                java: 'text/x-java',
+                cpp: 'text/x-c++src',
+                c: 'text/x-csrc'
+            };
+            return modes[lang] || 'javascript';
+        }
+
+        // Run button functionality
+        document.getElementById('run-btn').addEventListener('click', runCode);
+
+        // Reset button functionality
+        document.getElementById('reset-btn').addEventListener('click', function() {
+            const lang = document.getElementById('language-selector').value;
+            editor.setValue(defaultCode[lang] || '');
+            clearOutput();
+        });
+
+        // Run code based on selected language
+        function runCode() {
+            const lang = document.getElementById('language-selector').value;
+            const code = editor.getValue();
+            clearOutput();
+
+            try {
+                switch(lang) {
+                    case 'javascript':
+                        runJavaScript(code);
+                        break;
+                    case 'python':
+                        runPython(code);
+                        break;
+                    case 'java':
+                        runJava(code);
+                        break;
+                    case 'cpp':
+                        runCpp(code);
+                        break;
+                    case 'c':
+                        runC(code);
+                        break;
+                    default:
+                        outputError("Unsupported language");
+                }
+            } catch (error) {
+                outputError(error.message);
+            }
+        }
+
+        // Output to the output panel
+        function output(text) {
+            const outputDiv = document.getElementById('output');
+            outputDiv.innerHTML += text + '<br>';
+            outputDiv.scrollTop = outputDiv.scrollHeight;
+        }
+
+        function outputError(text) {
+            const outputDiv = document.getElementById('output');
+            outputDiv.innerHTML += `<span style="color: #ff5555">${text}</span><br>`;
+            outputDiv.scrollTop = outputDiv.scrollHeight;
+        }
+
+        function clearOutput() {
+            document.getElementById('output').innerHTML = '';
+        }
+
+        // Language-specific runners
+        function runJavaScript(code) {
+            // Create a new function scope to prevent variable leakage
+            const func = new Function(code);
+            func();
+        }
+
+        function runPython(code) {
+            // Using a simple Python interpreter (Pyodide would be better but is larger)
+            // This is a simplified version - for a real app you'd want a proper interpreter
+            outputError("Python execution requires a Python interpreter. This is a demo version.");
+            output("In a real app, you would use Pyodide or similar to run Python code.");
+        }
+
+        function runJava(code) {
+            outputError("Java execution requires a Java runtime. This is a demo version.");
+            output("In a real app, you would compile and run Java code using a Java runtime.");
+        }
+
+        function runCpp(code) {
+            outputError("C++ execution requires a C++ compiler. This is a demo version.");
+            output("In a real app, you would compile and run C++ code using a compiler like g++.");
+        }
+
+        function runC(code) {
+            outputError("C execution requires a C compiler. This is a demo version.");
+            output("In a real app, you would compile and run C code using a compiler like gcc.");
+        }
+
+        // Challenge panel functionality
+        document.querySelectorAll('.challenge').forEach(challenge => {
+            challenge.addEventListener('click', function() {
+                const lang = document.getElementById('language-selector').value;
+                const challengeLang = this.getAttribute('data-language');
+
+                if (challengeLang === lang) {
+                    editor.setValue(defaultCode[lang] || '');
+                    clearOutput();
+                } else {
+                    alert(`This challenge is for ${challengeLang}, but you have ${lang} selected.`);
+                }
+            });
+        });
+    </script>
+</body>
+</html>
